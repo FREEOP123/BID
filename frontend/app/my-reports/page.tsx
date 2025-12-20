@@ -8,8 +8,8 @@ type ReportRow = {
   id: number | string;
   number?: string | null;
   type?: string | null;
-  detail?: string | null;   // ✅ ตาม backend
-  details?: string | null;  // เผื่อของเก่า
+  detail?: string | null;
+  details?: string | null;
   created_at?: string | null;
 };
 
@@ -87,7 +87,7 @@ export default function MyReports() {
           <div className="space-y-6">
             {reports.length > 0 ? (
               reports.map((r) => {
-                const detailText = (r.detail ?? r.details ?? '').toString();
+                const detailText = (r.details ?? r.detail ?? '').toString();
                 return (
                   <div
                     key={String(r.id)}

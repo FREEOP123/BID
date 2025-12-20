@@ -9,14 +9,14 @@ type ReportRow = {
   name?: string | null;
   number?: string | null;
   type?: string | null;
-  detail?: string | null;   // ✅ ใช้ field นี้ตาม backend
-  details?: string | null;  // เผื่อของเก่าใน DB
+  detail?: string | null;
+  details?: string | null;
   created_at?: string | null;
 };
 
 export default function Home() {
-  // ✅ ถ้า .env.local มี NEXT_PUBLIC_API_BASE_URL=http://localhost:5000 -> local จะยิงไป backend ตรง
-  // ✅ ถ้า Netlify ไม่ตั้งค่านี้ -> จะใช้ "" -> เรียก /api/... ให้ Netlify redirect ไป Render
+  // ถ้า local: ตั้ง NEXT_PUBLIC_API_BASE_URL=http://localhost:5000
+  // ถ้า netlify: ไม่ตั้ง -> จะเรียก /api/... แล้ว netlify redirect ไป render
   const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || '').replace(/\/$/, '');
 
   const [search, setSearch] = useState('');
@@ -26,7 +26,6 @@ export default function Home() {
   const [loadingSearch, setLoadingSearch] = useState(false);
 
   useEffect(() => {
-    // กัน SSR/Build error + สร้าง device id
     try {
       let id = localStorage.getItem('fraud_guard_id');
       if (!id) {
@@ -45,11 +44,9 @@ export default function Home() {
 
     setLoadingSearch(true);
     try {
-      const res = await axios.get(`${API_BASE}/api/search?q=${encodeURIComponent(q)}`, {
-        timeout: 15000,
-      });
+      const res = await axios.get(`${API_BASE}/api/search?q=${encodeURIComponent(q)}`, { timeout: 15000 });
       setReports(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
+    } catch {
       alert('❌ เชื่อมต่อ Server ไม่ได้');
       setReports([]);
     } finally {
@@ -64,14 +61,13 @@ export default function Home() {
     }
 
     try {
-      // ✅ backend รับ key = detail (ไม่ใช่ details)
       await axios.post(
         `${API_BASE}/api/report`,
         {
           name: form.name,
           number: form.number,
           type: form.type,
-          detail: form.details, // ✅ ตรง backend
+          details: form.details, // ✅ ส่ง details ตรง ๆ (backend รองรับ details/detail)
           device_id: deviceId,
         },
         { timeout: 15000 }
@@ -93,7 +89,6 @@ export default function Home() {
           <span className="text-red-600 underline">เตือนภัยสังคม รู้เท่าทันทันที</span>
         </p>
 
-        {/* ส่วนค้นหา */}
         <div className="flex justify-center items-center gap-3 mb-10">
           <input
             className="w-full max-w-lg border-4 border-slate-900 p-4 rounded-full text-xl font-bold text-slate-900 outline-none"
@@ -111,7 +106,6 @@ export default function Home() {
           </button>
         </div>
 
-        {/* ผลการค้นหา */}
         {reports.length > 0 && (
           <div className="mb-20 text-left bg-slate-100 p-8 rounded-3xl border-2 border-slate-300">
             <h3 className="text-2xl font-black mb-6 border-b-4 border-red-600 inline-block text-slate-900">
@@ -120,7 +114,7 @@ export default function Home() {
 
             <div className="grid gap-4 text-slate-900">
               {reports.map((r) => {
-                const detailText = (r.detail ?? r.details ?? '').toString();
+                const detailText = (r.details ?? r.detail ?? '').toString();
                 return (
                   <div key={String(r.id)} className="bg-white p-6 rounded-2xl border-2 border-slate-900 shadow-md">
                     <div className="flex justify-between items-start">
@@ -144,7 +138,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* Feature Cards */}
         <div className="grid md:grid-cols-3 gap-8 mb-20">
           <div className="bg-blue-50 p-8 rounded-3xl border-4 border-blue-600 text-left">
             <h4 className="text-2xl font-black text-blue-700 mb-2">📊 รายงานล่าสุด</h4>
@@ -160,7 +153,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* ฟอร์มแจ้งเบาะแส */}
         <div id="report-form" className="bg-slate-900 py-20 rounded-[3rem] px-6">
           <div className="max-w-xl mx-auto text-left bg-white p-10 rounded-[2rem] border-t-[12px] border-red-600">
             <h2 className="text-4xl font-black text-slate-900 mb-8">📢 แจ้งเบาะแสใหม่</h2>
